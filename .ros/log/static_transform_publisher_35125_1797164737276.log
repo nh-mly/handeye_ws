@@ -1,0 +1,5 @@
+[INFO] [1797164737.288083861] [handeye_flange_camera_link]: Spinning until stopped - publishing transform
+translation: ('-0.064983', '0.007255', '0.058160')
+rotation: ('0.007542', '-0.708749', '0.004952', '0.705403')
+from 'flange_link' to 'camera_link'
+[INFO] [1797164742.949298013] [rclcpp]: signal_handler(SIGINT/SIGTERM)
