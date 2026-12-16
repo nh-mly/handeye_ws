@@ -149,3 +149,27 @@ def read_pcd(path: str) -> np.ndarray:
             txt = f.read().decode("ascii").strip().splitlines()
             arr = np.array([[float(x) for x in ln.split()[:3]] for ln in txt], dtype=np.float32)
     return arr
+
+
+# ---------------------------------------------------------------- 降采样
+def voxel_downsample(points: np.ndarray, voxel_m: float) -> np.ndarray:
+    """体素质心降采样：同一体素内的点取平均，返回 (M,3)。"""
+    points = np.asarray(points, dtype=np.float64)
+    if points.ndim != 2 or points.shape[1] != 3:
+        raise ValueError("点云必须是 Nx3")
+    if voxel_m <= 0:
+        raise ValueError("voxel_m 必须大于 0")
+
+    points = points[np.isfinite(points).all(axis=1)]
+    if len(points) == 0:
+        return np.empty((0, 3), dtype=np.float64)
+
+    voxel_indices = np.floor(points / voxel_m).astype(np.int64)
+    _, inverse = np.unique(voxel_indices, axis=0, return_inverse=True)
+    inverse = np.asarray(inverse).ravel()
+    count = int(inverse.max()) + 1
+    sums = np.zeros((count, 3), dtype=np.float64)
+    numbers = np.zeros(count, dtype=np.int64)
+    np.add.at(sums, inverse, points)
+    np.add.at(numbers, inverse, 1)
+    return sums / numbers[:, None]

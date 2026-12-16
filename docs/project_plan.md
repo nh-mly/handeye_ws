@@ -30,10 +30,10 @@
 - 验收：`--jitter-mm`、`--min-coverage` 生效；`--yes` 可强制保存但记录原因。
 - 证据：`docs/data_contract.md` §7，`apps/capture.py`。
 
-### 卡 3：求解结果必须带独立验证 ⬜
+### 卡 3：求解结果必须带独立验证 ✅
 - 目的：防止把优化残差当精度。
 - 验收：`apps/solve.py --validate` 输出逐帧重合度；另需留一帧重解流程。
-- 下一步：把“留一帧重解”做成 `apps/validate_loo.py`（当前手工做）。
+- 已实现：`apps/validate_loo.py`（2026-12-16；`--limit` 可先跑子集）；证据见 `docs/validation.md` §5.4。
 
 ### 卡 4：求解器构建纳入工具链 ⬜
 - 目的：换机器时能一条命令构建 `calibrate`，不依赖 Bazel。

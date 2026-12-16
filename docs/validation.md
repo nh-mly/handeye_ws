@@ -96,3 +96,66 @@ python3 apps/solve.py build/calib6_clean \
   --initial-yaml build/calib4/handeye_result.yaml --validate \
   --trim 0.8 --max-distance 0.15
 ```
+
+## 5. 工程改进与多尺度（2026-12-16）
+
+### 5.1 参数修复（Stage 1）
+- `--initial` 平移按米（之前被当成毫米除以 1000）；
+- `trim` / `max_distance` 在无初值时也会传给求解器（之前只用 C++ 默认 0.9 / 0.1）；
+- 回归：`calib6_clean` + adopted 初值，`rmse=0.00226139`，`matches=5598197`，`iterations=15`，自洽中位 1.73 mm。
+
+### 5.2 C++ 参考模型（Stage 2）
+- `vendor/armgs/` 纳入工作区（ArmGS f5f7af6 最小子集），`hand_eye_detail.{hpp,cpp}` 抽出残差/雅可比/增量；
+- 数值雅可比（有限差分）测试通过；ArmGS 自带 hand_eye 测试通过；
+- 回归结果与 Stage 1 逐字一致。
+
+### 5.3 多尺度（Stage 3）
+
+阈值因数据调整：最弱一对（ordered 16–17 = 原始 10/14）p70/p80 在 coarse/medium/fine 约为
+52/108、30/91、9/48 mm，所以 trim 统一 0.70、max_distance 取 80/40/20 mm。
+
+| 级 | 体素 mm | trim | max_distance mm | rmse mm | iterations |
+|---|---|---|---|---|---|
+| coarse | 10.0 | 0.70 | 80 | 5.08 | 21 |
+| medium | 5.0 | 0.70 | 40 | 3.16 | 21 |
+| fine | 2.5 | 0.70 | 20 | 2.17 | 21 |
+
+最终结果：平移 `(-64.28, 8.90, 63.22) mm`，四元数 `(0.005751, 0.000819, -0.701683, 0.712466)`，
+自洽总体中位 **1.73 mm**。
+
+与单尺度结果对比：**平移差 2.56 mm，旋转差 0.121°**（单尺度：平移 `(-63.06, 9.15, 60.98) mm`）。
+多尺度 rmse/matches 因降采样变小，不可与单尺度直接比较。
+
+### 5.4 留一帧重解（Stage 4，脚本化）
+
+`apps/validate_loo.py` 已实现（`--limit` 先跑子集）。冒烟（medium 级，limit 2）：
+平移差 0.01 / 0.12 mm，旋转差 0.004 / 0.072°。全量 19 帧待跑。
+
+### 5.5 测试
+- `pytest`：53 passed；
+- `make test-cpp`：通过（数值雅可比，含非单位旋转、随机用例）；
+- 构建：`tools/build_calibrate.sh` 从 `vendor/armgs` 编译，外部 `~/107/ArmGS` 未动。
+
+
+### 5.6 C++ 鲁棒核与自适应 LM（ch6，2026-12-16）
+
+- `CalibrationOptions` 新增 `huber_delta_m`（默认 0.01 m，<=0 关闭）和 `lm_lambda`（默认 1e-3，<=0 退回旧 GN+回溯）；
+- `calibrate` 命令行第 7/8 个可选参数分别是 `huber_delta_m`、`lm_lambda`；`0 0` = 旧模式；
+- 旧模式回归：`rmse=0.00226139 matches=5598197 iterations=15`，与改前逐字一致；
+- 合成离群点测试（33% 随机离群点，8 帧）：plain 位姿误差 2.875，Huber 0.161，仅 LM 2.873，Huber+LM 0.161；
+- 真实数据 `calib6_clean_auto`（trim 0.8 / max_distance 0.15）：
+
+| 配置 | rmse mm | iterations | 自洽中位 mm | 与 old 差 |
+|---|---|---|---|---|
+| old | 2.26139 | 15 | 1.732 | — |
+| huber | 2.26172 | 19 | 1.731 | 0.722 mm / 0.034° |
+| lm | 2.26139 | 17 | 1.732 | 0.002 mm / 0.0005° |
+| both | 2.26172 | 24 | 1.731 | 0.731 mm / 0.034° |
+
+  结论：干净数据上鲁棒核与 LM 基本不改变结果（< 1 mm）；鲁棒核的价值体现在离群点/弱重叠数据。
+
+- 多尺度（默认 Huber+LM）：coarse/medium/fine rmse = 5.108 / 3.161 / 2.168 mm，
+  iterations = 24 / 14 / 25，最终 `t=(-64.274, 8.897, 63.196) mm`，
+  自洽中位 1.73 mm；与旧多尺度差 0.026 mm / 0.0008°。
+
+注意：开启 Huber 后返回的 rmse 仍按未加权平方残差计算（用于与旧值对照），不是优化目标。

@@ -37,10 +37,14 @@ echo $ROS_DOMAIN_ID
 make build-calibrate            # 生成 tools/armgs_calibrate
 ```
 
+> 求解器源码已 vendor 到 `vendor/armgs/`（ArmGS `f5f7af6` 的最小子集）；
+> `tools/build_calibrate.sh` 默认从这里编译，不再引用外部 `~/107/ArmGS`（要改源码就改 `vendor/armgs/`）。
+
 测试（不需要硬件）：
 
 ```bash
-make test
+make test           # Python 测试
+make test-cpp       # C++ 数值雅可比测试（需先跑过 build-calibrate 生成 .cache）
 ```
 
 ---
@@ -226,9 +230,47 @@ view1: 中位 .. mm  p90 .. mm  <10mm ..%
 - `insufficient overlap`：相邻帧跨度太大 → `--auto-order`；仍失败则删掉该对中的一帧；
 - 结果与上一版差 > 1 cm：大概率局部最优，**不要采用**，检查姿态和场景。
 
+### 6.1 多尺度求解（可选）
+
+三级体素金字塔：粗 10 mm → 中 5 mm → 细 2.5 mm；trim 统一 0.70，max_distance 80/40/20 mm。
+
+```bash
+python3 apps/solve.py build/calib \
+  --initial-yaml results/adopted_handeye.yaml \
+  --auto-order --multiscale --validate
+```
+
+- 仍需要初值；
+- 中间数据集写到 `<dataset>_auto_pyramid/{coarse,medium,fine}`；
+- `--trim` / `--max-distance` 只对单尺度生效；
+- 阈值是按 `calib6_clean_auto` 最弱一对（ordered 16–17，p70≈52/30/9 mm）定的，换数据集若报
+  `insufficient overlap`，先看是哪一级再查重叠分位数；
+- 多尺度的 rmse/matches 因降采样不能和单尺度直接比，要比较最终外参和 `--validate` 的中位误差。
+
+### 6.2 鲁棒核与自适应 LM（ch6）
+
+`vendor/armgs` 的求解器新增两个可选参数（`calibrate` 第 7/8 个参数）：
+
+| 参数 | 默认 | 含义 |
+|---|---|---|
+| `huber_delta_m` | 0.01 | >0 启用 Huber；<=0 退化为平方损失 |
+| `lm_lambda` | 1e-3 | >0 启用自适应 LM；<=0 退回旧 GN + 回溯 |
+
+`apps/solve.py` 仍按 6 个参数调用，所以默认使用 Huber(10 mm) + LM。
+A/B 对比旧模式时直接调二进制：
+
+```bash
+tools/armgs_calibrate build/calib wrist \
+  "<x,y,z,rx,ry,rz>" 0.8 0.15 0 0     # 最后两个 0 = 关闭 Huber / LM
+```
+
+- 合成离群点测试：`vendor/armgs/tests/robust.cpp`，包含在 `make test-cpp`；
+- 干净数据上旧模式、Huber、LM 的结果差 < 1 mm（见 `docs/validation.md` §5.6）。
+
 ---
 
 ## 7. 验证与可视化
+
 
 ```bash
 # 多帧叠加（固定外参，不逐帧修正）
@@ -239,6 +281,17 @@ python3 apps/check_overlay.py data/calib \
 # 3D 叠加图
 python3 apps/visualize.py data/calib build/calib/handeye_result.yaml
 ```
+
+### 7.1 留一帧重解（稳定性）
+
+```bash
+python3 apps/validate_loo.py build/calib_auto \
+  --initial-yaml results/adopted_handeye.yaml \
+  --limit 2            # 0=全部；先用 2 帧冒烟
+```
+
+输出每帧的平移差/旋转差；`--work-dir` 默认 `<dataset>_loo`。
+它衡量的是稳定性和单帧影响，不是绝对精度。
 
 ---
 

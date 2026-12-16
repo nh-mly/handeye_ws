@@ -72,3 +72,19 @@ def load_views(directory: str, stride: int = 1) -> list[np.ndarray]:
         views.append(cloud.read_pcd(os.path.join(directory, f"view{i}.pcd"))[::stride])
         i += 1
     return views
+
+
+def write_downsampled_dataset(source: str, output: str, voxel_m: float) -> None:
+    """复制位姿，把每帧点云按体素质心降采样，写成 ArmGS legacy 数据集。"""
+    if os.path.abspath(source) == os.path.abspath(output):
+        raise ValueError("output 不能等于 source")
+    if os.path.isdir(output):
+        shutil.rmtree(output)
+    os.makedirs(output)
+
+    shutil.copyfile(os.path.join(source, "RobotPoses.dat"),
+                    os.path.join(output, "RobotPoses.dat"))
+
+    for index, points in enumerate(load_views(source), start=1):
+        reduced = cloud.voxel_downsample(points, voxel_m)
+        cloud.write_pcd(os.path.join(output, f"view{index}.pcd"), reduced)

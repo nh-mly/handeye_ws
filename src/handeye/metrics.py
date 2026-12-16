@@ -10,7 +10,7 @@ import os
 import numpy as np
 from scipy.spatial import cKDTree
 
-from . import cloud, schema
+from . import cloud, geometry, schema
 
 
 def nn_stats(a: np.ndarray, b: np.ndarray, stride: int = 1,
@@ -63,3 +63,12 @@ def dataset_table(root: str) -> list[dict]:
             "problems": schema.validate(meta),
         })
     return rows
+
+
+def transform_difference(reference: np.ndarray, estimate: np.ndarray) -> dict:
+    """两个 4x4 位姿的相对差：平移 mm、旋转 deg（reference^{-1} @ estimate）。"""
+    delta = geometry.inv_T(np.asarray(reference, dtype=float)) @ np.asarray(estimate, dtype=float)
+    return {
+        "translation_mm": float(np.linalg.norm(delta[:3, 3]) * 1000.0),
+        "rotation_deg": geometry.rotation_angle_deg(delta[:3, :3]),
+    }

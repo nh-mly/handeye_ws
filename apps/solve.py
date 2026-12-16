@@ -11,21 +11,24 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 
 import numpy as np
 
-from handeye import armgs_io, geometry, metrics, solver
+from handeye import armgs_io, geometry, initial, metrics, solver
 from handeye.io import load_yaml, save_yaml
 
 
 def _initial(args) -> np.ndarray | None:
     if args.initial_yaml:
-        return np.asarray(load_yaml(args.initial_yaml)["transform"]["matrix_4x4"])
+        return np.asarray(
+            load_yaml(args.initial_yaml)["transform"]["matrix_4x4"], dtype=float
+        )
     if args.initial:
-        v = [float(x) for x in args.initial.split(",")]
+        v = np.asarray([float(x) for x in args.initial.split(",")], dtype=float)
         if len(v) != 6:
-            raise SystemExit("--initial 需要 x,y,z,rx,ry,rz")
-        from handeye import initial
-        rpy_deg = np.degrees(v[3:])
-        out = initial.build(v[:3], initial.rotation_from_rpy_deg(*rpy_deg))
-        return np.asarray(out["transform"]["matrix_4x4"])
+            raise SystemExit("--initial 需要 x,y,z,rx,ry,rz（米/弧度）")
+        tx, ty, tz, rx, ry, rz = v
+        R = initial.rotation_from_rpy_deg(
+            np.degrees(rx), np.degrees(ry), np.degrees(rz)
+        )
+        return geometry.make_T(R, [tx, ty, tz])
     return None
 
 
@@ -41,6 +44,10 @@ def main() -> int:
     ap.add_argument("--validate", action="store_true", help="跑自洽性验证")
     ap.add_argument("--auto-order", action="store_true",
                     help="按点云重叠度自动重排帧（需先给初值），在 <dataset>_auto 下求解")
+    ap.add_argument("--multiscale", action="store_true",
+                    help="由粗到细三级体素金字塔（需初值；忽略 --trim/--max-distance）")
+    ap.add_argument("--pyramid-dir", default="",
+                    help="多尺度中间数据集目录（默认 <dataset>_pyramid，会被覆盖）")
     args = ap.parse_args()
 
     X0 = _initial(args)
@@ -53,8 +60,20 @@ def main() -> int:
         solver.write_ordered(args.dataset, dataset, order)
         print("自动重排顺序:", [i + 1 for i in order])
 
-    r = solver.run(dataset, X0, trim=args.trim, max_distance_m=args.max_distance,
-                   binary=args.binary)
+    pyramid_dir = ""
+    if args.multiscale:
+        if X0 is None:
+            raise SystemExit("--multiscale 当前要求提供物理初值（--initial-yaml 或 --initial）")
+        pyramid_dir = args.pyramid_dir or dataset.rstrip("/") + "_pyramid"
+        r = solver.run_multiscale(dataset_dir=dataset, work_dir=pyramid_dir, initial=X0,
+                                  binary=args.binary)
+        for stage in r["stages"]:
+            print(f"  [{stage['name']}] voxel={stage['voxel_m']*1000:.1f}mm "
+                  f"trim={stage['trim']} max_d={stage['max_distance_m']*1000:.0f}mm "
+                  f"rmse={stage.get('rmse_m')} iter={stage.get('iterations')}")
+    else:
+        r = solver.run(dataset, X0, trim=args.trim, max_distance_m=args.max_distance,
+                       binary=args.binary)
     X = r["matrix"]
     q = geometry.quat_xyzw_from_R(X[:3, :3])
     rpy = np.degrees(geometry.rpy_from_R(X[:3, :3]))
@@ -66,14 +85,17 @@ def main() -> int:
     out = {
         "meta": {"type": "eye_in_hand", "source": "ArmGS calibrate (wrist)",
                  "dataset": os.path.abspath(dataset), "trim": args.trim,
-                 "max_distance_m": args.max_distance},
+                 "max_distance_m": args.max_distance,
+                 "multiscale": bool(args.multiscale), "pyramid_dir": pyramid_dir},
         "transform": {"parent": "flange_link", "child": "camera_depth_optical_frame",
                       "matrix_4x4": X.tolist(),
                       "translation_m": [float(v) for v in X[:3, 3]],
                       "quaternion_xyzw": [float(v) for v in q],
                       "rpy_deg": [float(v) for v in rpy]},
-        "metrics": {k: v for k, v in r.items() if k != "matrix"},
+        "metrics": {k: v for k, v in r.items() if k not in ("matrix", "stages")},
     }
+    if args.multiscale:
+        out["stages"] = r.get("stages", [])
     if args.validate:
         poses = armgs_io.load_poses(dataset)
         clouds = armgs_io.load_views(dataset, stride=7)
