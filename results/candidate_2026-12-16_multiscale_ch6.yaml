@@ -1,0 +1,177 @@
+meta:
+  type: eye_in_hand
+  source: ArmGS calibrate (wrist) multiscale + Huber + LM
+  dataset: calib6_clean_auto (19 frames, ordered)
+  multiscale: true
+  pyramid_dir: build/calib6_clean_auto_pyramid
+  initial: results/adopted_handeye.yaml
+  pyramid_levels: coarse 10mm trim0.70 max80mm; medium 5mm trim0.70 max40mm; fine
+    2.5mm trim0.70 max20mm
+  huber_delta_m: 0.01
+  lm_lambda: 0.001
+  algorithm_commit: df08491
+  solver_binary_sha256: c66263478f8cfbd60953beb41205b84ea3fc38cc00bf8351e6edcc12818240a4
+  created: '2026-12-16'
+  status: candidate (not adopted)
+transform:
+  parent: flange_link
+  child: camera_depth_optical_frame
+  matrix_4x4:
+  - - 0.01527329305797619
+    - 0.9998594570116631
+    - -0.006913229600337206
+    - -0.06427390823935879
+  - - -0.9998407520649852
+    - 0.01520845167804086
+    - -0.009336675408326348
+    - 0.008896844692077405
+  - - -0.009230223685747427
+    - 0.007054730462497655
+    - 0.9999325145972656
+    - 0.06319593966207612
+  - - 0.0
+    - 0.0
+    - 0.0
+    - 1.0
+  translation_m:
+  - -0.06427390823935879
+  - 0.008896844692077405
+  - 0.06319593966207612
+  quaternion_xyzw:
+  - 0.0057516689462413974
+  - 0.000813022570162801
+  - -0.7016856079935746
+  - 0.7124630269939071
+  rpy_deg:
+  - 0.40422685413329895
+  - 0.528860370891715
+  - -89.12483345769941
+metrics:
+  rmse_m: 0.00216752
+  matches: 873866
+  condition: 45.4321
+  iterations: 25
+  self_median_mm: 1.726843177184001
+stages:
+- name: coarse
+  voxel_m: 0.01
+  trim: 0.7
+  max_distance_m: 0.08
+  rmse_m: 0.0051083
+  matches: 71099
+  condition: 43.6415
+  iterations: 24
+  matrix:
+  - - 0.01331920078009433
+    - 0.9998774292588242
+    - -0.008229541259665513
+    - -0.06361542452976615
+  - - -0.9998896678506222
+    - 0.01326432999323085
+    - -0.006686529398852849
+    - 0.00892584637604668
+  - - -0.006576550475027336
+    - 0.008317692504275363
+    - 0.9999437809073335
+    - 0.05850884909809313
+  - - 0.0
+    - 0.0
+    - 0.0
+    - 1.0
+- name: medium
+  voxel_m: 0.005
+  trim: 0.7
+  max_distance_m: 0.04
+  rmse_m: 0.00316065
+  matches: 258226
+  condition: 44.644
+  iterations: 14
+  matrix:
+  - - 0.01292299479009415
+    - 0.9998858162708665
+    - -0.007832664042236674
+    - -0.06394002801461716
+  - - -0.9998846170864639
+    - 0.01285963770098762
+    - -0.008085928026848972
+    - 0.008905562196575536
+  - - -0.007984279523616774
+    - 0.007936254692402755
+    - 0.9999366315631943
+    - 0.06078341414224349
+  - - 0.0
+    - 0.0
+    - 0.0
+    - 1.0
+- name: fine
+  voxel_m: 0.0025
+  trim: 0.7
+  max_distance_m: 0.02
+  rmse_m: 0.00216752
+  matches: 873866
+  condition: 45.4321
+  iterations: 25
+  matrix:
+  - - 0.01527329305797619
+    - 0.9998594570116631
+    - -0.006913229600337206
+    - -0.06427390823935879
+  - - -0.9998407520649852
+    - 0.01520845167804086
+    - -0.009336675408326348
+    - 0.008896844692077405
+  - - -0.009230223685747427
+    - 0.007054730462497655
+    - 0.9999325145972656
+    - 0.06319593966207612
+  - - 0.0
+    - 0.0
+    - 0.0
+    - 1.0
+validation:
+  independent_pose:
+    complete_frames:
+    - val_000
+    - val_001
+    - val_003
+    - val_004
+    center_max_dev_mm: 2.874
+    table_z_range_mm: 3.772
+    normal_max_dev_deg: 1.376
+    size_min_mm:
+    - 152.4
+    - 145.1
+    size_max_mm:
+    - 155.5
+    - 151.5
+  independent_pose_adopted:
+    complete_frames:
+    - val_000
+    - val_001
+    - val_003
+    - val_004
+    center_max_dev_mm: 3.299
+    table_z_range_mm: 5.773
+    normal_max_dev_deg: 2.077
+    size_min_mm:
+    - 152.6
+    - 143.6
+    size_max_mm:
+    - 154.6
+    - 152.1
+  note: calib_val 5 帧固定外参；val_002 盒面部分出画，不计入汇总
+  init_sensitivity:
+    perturbation: +/-20 mm, +/-5 deg (multiscale)
+    cases: 5
+    all_ok: true
+    max_translation_mm: 0.0038
+    max_rotation_deg: 0.00056
+  loo_medium:
+    frames: 19
+    failed:
+    - 7
+    median_translation_mm: 0.467
+    max_translation_mm: 2.955
+    median_rotation_deg: 0.0522
+    max_rotation_deg: 0.4877
+    note: medium level only; full-resolution fine LOO not run

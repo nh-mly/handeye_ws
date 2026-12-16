@@ -293,6 +293,26 @@ python3 apps/validate_loo.py build/calib_auto \
 输出每帧的平移差/旋转差；`--work-dir` 默认 `<dataset>_loo`。
 它衡量的是稳定性和单帧影响，不是绝对精度。
 
+
+### 7.2 初值敏感性
+
+```bash
+python3 apps/validate_init.py build/calib_auto \
+  --initial-yaml results/adopted_handeye.yaml --multiscale
+```
+
+默认 5 组：基准、±20 mm 平移、±5° 旋转，输出相对基准的平移/旋转差。
+
+### 7.3 独立姿态（物体级）
+
+```bash
+python3 apps/validate_object.py data/calib_val \
+  --extrinsic results/candidate_2026-12-16_multiscale_ch6.yaml \
+  --reference-center 0.412,-0.040,0.069
+```
+
+固定外参（不做逐帧修正），输出每个姿态的盒心、桌面高度、法向、面尺寸与跨姿态离散度。
+
 ---
 
 ## 8. 当前采用的外参
