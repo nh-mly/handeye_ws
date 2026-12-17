@@ -424,3 +424,60 @@ handeye_ws/
 ├── docs/          架构、数据契约、项目计划、验证记录
 └── data/          采集数据（不入库）
 ```
+
+## 12. 仿真抓取绿色线轴（MuJoCo）
+
+`apps/sim_grasp_cylinder.py` 是这次验证通过的绿色线轴抓取脚本。
+前置：停掉真机驱动/相机；在 `~/107/songlin/scripts/env.sh`（域 42）下启动：
+
+```bash
+source ~/107/songlin/scripts/env.sh
+ros2 launch piper_mujoco mujoco_moveit.launch.py
+```
+
+场景里的物体名是 `target_cylinder`：中间筒身约 62 mm，顶法兰约 82 mm、底法兰约 94 mm，总高 150 mm。
+脚本默认会把它重置回直立初始位 `(0.445, 0.037, 0.075)` 以便重复实验；用 `--no-reset` 可以保留物体当前位置。
+
+```bash
+source ~/107/songlin/scripts/env.sh
+cd ~/107/handeye_ws
+export PYTHONPATH="$PWD/src:$PYTHONPATH"
+
+# 只算 IK，不动机器人（推荐先跑）
+python3 apps/sim_grasp_cylinder.py
+
+# 执行：复位物体 -> 张开 -> 到上方 -> 分段下降 -> 前送 20 mm -> 闭合 -> 分段抬升
+python3 apps/sim_grasp_cylinder.py --execute
+```
+
+关键参数：
+
+| 参数 | 默认 | 说明 |
+|---|---|---|
+| `--forward` | 0.02 | 闭爪前沿工具轴前送距离（米）；夹爪指面在 TCP 后方约 1 cm，前送后能包住筒身 |
+| `--close` | -0.05 | 仿真里用负目标增大夹持力；真实机器人不要用负值 |
+| `--open` | 0.05 | MuJoCo `gripper` 关节全开（读数 0~0.05，实际开口约为读数 2 倍） |
+| `--hold-min` | 0.02 | 判夹阈值；夹住 62 mm 筒身时读数约 0.03，空了会到 0 附近 |
+| `--settle` | 2.0 | 抬升后等待并复检秒数 |
+| `--quat` | `-0.003 0.777 -0.057 0.627` | 已验证的倾角侧抓姿态 xyzw |
+| `--no-reset` | — | 不复位物体（需自己把物体放在目标位置） |
+
+执行成功的判据（实测）：
+
+```
+闭合后开度约 0.032
+抬升后开度约 0.030
+等待 2 s 后仍在 0.03 左右 -> 抓取成功，物体保持夹住
+```
+
+手动开合夹爪（键盘，仅仿真）：
+
+```bash
+python3 apps/sim_gripper_keys.py
+```
+
+`o`/`+` 张开 5 mm，`c`/`-` 闭合 5 mm，`9`/`f`/空格全开（0.05），`0` 全闭，`q` 退出。
+键盘脚本的显示和步长已按 MuJoCo 量程改正。
+
+如果换了场景或物体形状：旧 94 mm 直筒场景备份在 `~/107/songlin/src/piper_mujoco/mjcf/scene.xml.bak-cylinder94`；
+当前线轴场景顶法兰为 82 mm（`scene.xml.bak-spool-top94` 是顶法兰仍为 94 mm 的中间版本）。
