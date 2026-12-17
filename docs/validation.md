@@ -233,3 +233,6 @@ solver 二进制 sha256 `c66263478f8cfbd6…`。
 14 帧点云叠合图：`results/validation_2026-12-17/cylinder_overlay.png`（固定候选外参，
 按帧着色，Top X-Y / Front X-Z / Side Y-Z）；旧 adopted 的同图
 `cylinder_overlay_adopted.png`，两者并排对照 `cylinder_overlay_compare.png`。
+同一帧（cyl_000）红/蓝叠合 `cylinder_same_frame_redblue.png`，位移场放大 ×10
+`cylinder_diff_arrows_x10.png`（物体点位移均值 4.86 mm、最大 5.22 mm，来自外参差 2.56 mm/0.121° 在不同位置的体现）；
+盒子 calib_val 的候选/adopted 对照 `box_overlay_compare.png`。
