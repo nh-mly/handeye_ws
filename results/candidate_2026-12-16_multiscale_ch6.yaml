@@ -13,6 +13,7 @@ meta:
   solver_binary_sha256: c66263478f8cfbd60953beb41205b84ea3fc38cc00bf8351e6edcc12818240a4
   created: '2026-12-16'
   status: candidate (not adopted)
+  decision: 2026-12-17 继续采用 results/adopted_handeye.yaml；本候选保留备查（未替换）
 transform:
   parent: flange_link
   child: camera_depth_optical_frame

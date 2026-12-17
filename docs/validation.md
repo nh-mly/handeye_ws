@@ -236,3 +236,12 @@ solver 二进制 sha256 `c66263478f8cfbd6…`。
 同一帧（cyl_000）红/蓝叠合 `cylinder_same_frame_redblue.png`，位移场放大 ×10
 `cylinder_diff_arrows_x10.png`（物体点位移均值 4.86 mm、最大 5.22 mm，来自外参差 2.56 mm/0.121° 在不同位置的体现）；
 盒子 calib_val 的候选/adopted 对照 `box_overlay_compare.png`。
+
+
+### 6.6 采用决定（2026-12-17）
+
+对比候选（多尺度+Huber+LM）与既有 adopted 后，继续采用
+`results/adopted_handeye.yaml`（2026-12-13）。原因：两者只差 2.56 mm / 0.121°，
+独立姿态与留一验证中基本等价，没有显著精度或稳定性提升；候选保留在
+`results/candidate_2026-12-16_multiscale_ch6.yaml` 备查，不替换 adopted。
+TF、仿真相机模型继续使用 adopted 外参。
