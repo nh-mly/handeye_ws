@@ -230,3 +230,5 @@ solver 二进制 sha256 `c66263478f8cfbd6…`。
 
 原始数据：`results/validation_2026-12-17/cylinder_independent_pose.yaml`（候选）、
 `cylinder_independent_pose_adopted.yaml`（旧 adopted）。
+14 帧点云叠合图：`results/validation_2026-12-17/cylinder_overlay.png`（固定候选外参，
+按帧着色，Top X-Y / Front X-Z / Side Y-Z）。
