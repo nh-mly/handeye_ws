@@ -34,8 +34,31 @@ def test_summarize_with_partial_frame():
         {"frame": "c", "ok": True, "center_mm": [99.0, 0.0, 0.0],
          "size_mm": [150.0, 100.0], "table_z_mm": -50.0, "normal": [0.0, 0.0, 1.0]},
     ]
-    s = validate_object.summarize(rows, min_face_mm=130.0)
+    s = validate_object.summarize_box(rows, min_face_mm=130.0)
     assert s["complete_frames"] == ["a", "b"]
     assert abs(s["center_max_dev_mm"] - 1.5) < 1e-9
     assert abs(s["table_z_range_mm"] - 3.0) < 1e-9
     assert s["normal_max_dev_deg"] < 1e-9
+
+
+def test_circle_fit_from_points():
+    angles = np.linspace(0.0, 2.0 * np.pi, 300, endpoint=False)
+    xy = np.column_stack([0.445 + 0.047 * np.cos(angles), 0.037 + 0.047 * np.sin(angles)])
+    cx, cy, r = validate_object._circle_fit(xy)
+    assert abs(cx - 0.445) < 1e-9
+    assert abs(cy - 0.037) < 1e-9
+    assert abs(r - 0.047) < 1e-9
+
+
+def test_summarize_cylinder():
+    rows = [
+        {"frame": "a", "ok": True, "center_mm": [445.0, 37.0, 74.0],
+         "diameter_mm": 94.0, "height_mm": 150.0, "table_z_mm": -5.0},
+        {"frame": "b", "ok": True, "center_mm": [447.0, 36.0, 75.0],
+         "diameter_mm": 95.0, "height_mm": 151.0, "table_z_mm": -8.0},
+    ]
+    s = validate_object.summarize_cylinder(rows)
+    assert s["complete_frames"] == ["a", "b"]
+    assert s["diameter_range_mm"] == [94.0, 95.0]
+    assert s["height_range_mm"] == [150.0, 151.0]
+    assert abs(s["center_max_dev_mm"] - np.sqrt(1.5)) < 1e-9

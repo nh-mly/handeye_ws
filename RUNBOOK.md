@@ -313,6 +313,16 @@ python3 apps/validate_object.py data/calib_val \
 
 固定外参（不做逐帧修正），输出每个姿态的盒心、桌面高度、法向、面尺寸与跨姿态离散度。
 
+绿色圆柱（带 `--save-color` 采集）：
+
+```bash
+python3 apps/validate_object.py data/calib_val_cyl \
+  --mode cylinder --green-mask \
+  --extrinsic results/candidate_2026-12-16_multiscale_ch6.yaml
+```
+
+用 color.png 的绿色掩膜选点；输出轴心、高度/直径、桌面高度，以及物体点云的两两最近邻。
+
 ---
 
 ## 8. 当前采用的外参

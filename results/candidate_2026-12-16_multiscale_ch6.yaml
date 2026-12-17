@@ -175,3 +175,51 @@ validation:
     median_rotation_deg: 0.0522
     max_rotation_deg: 0.4877
     note: medium level only; full-resolution fine LOO not run
+  independent_pose_cylinder:
+    dataset: calib_val_cyl (14 frames)
+    note: color green mask; fixed extrinsic, no per-frame correction
+    candidate:
+      frames: 14
+      median_center_dev_mm: 3.18
+      max_center_dev_mm: 9.24
+      table_z_range_mm: 5.0
+      height_range_mm:
+      - 149.4
+      - 152.3
+      diameter_body_range_mm:
+      - 44.1
+      - 64.9
+      object_pairwise_nn_median_mm:
+      - 0.69
+      - 1.47
+      - 4.37
+      object_pairwise_nn_p80_mm:
+      - 1.11
+      - 2.61
+      - 31.85
+      object_pairwise_nn_frac_lt10mm_pct:
+      - 58.4
+      - 99.0
+    adopted:
+      frames: 14
+      median_center_dev_mm: 3.16
+      max_center_dev_mm: 9.05
+      table_z_range_mm: 3.9
+      height_range_mm:
+      - 149.6
+      - 152.4
+      diameter_body_range_mm:
+      - 44.5
+      - 64.9
+      object_pairwise_nn_median_mm:
+      - 0.68
+      - 1.48
+      - 4.4
+      object_pairwise_nn_p80_mm:
+      - 1.1
+      - 2.67
+      - 31.58
+      object_pairwise_nn_frac_lt10mm_pct:
+      - 58.7
+      - 98.6
+    report: results/validation_2026-12-17/cylinder_independent_pose.yaml
