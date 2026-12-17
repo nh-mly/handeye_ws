@@ -6,7 +6,7 @@
 
 流程：
   复位物体直立 -> 开爪 -> 到物体正上方 -> 分段下降到抓取点
-  -> 沿工具轴向前送 --forward（默认 20 mm，让指面真正包住筒身）
+  -> 沿工具轴向前送 --forward（默认 25 mm，让指面真正包住筒身；实测 30 mm 会偏/滑）
   -> 闭合（仿真里用 --close -0.05 增大夹持力） -> 分段抬升
   -> 读取夹爪是否保持（夹住时约 0.03；空了会到 0 附近）
 
@@ -296,7 +296,7 @@ def main():
     ap.add_argument("--object-z", type=float, default=0.075)
     ap.add_argument("--above-z", type=float, default=0.20)
     ap.add_argument("--grasp-z", type=float, default=0.075)
-    ap.add_argument("--forward", type=float, default=0.02,
+    ap.add_argument("--forward", type=float, default=0.025,
                     help="闭爪前沿工具轴向前送的距离（米）")
     ap.add_argument("--lift-z", type=float, default=0.155)
     ap.add_argument("--open", type=float, default=0.05, help="张开目标（MuJoCo 0~0.05）")

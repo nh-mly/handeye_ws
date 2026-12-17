@@ -446,7 +446,7 @@ export PYTHONPATH="$PWD/src:$PYTHONPATH"
 # 只算 IK，不动机器人（推荐先跑）
 python3 apps/sim_grasp_cylinder.py
 
-# 执行：复位物体 -> 张开 -> 到上方 -> 分段下降 -> 前送 20 mm -> 闭合 -> 分段抬升
+# 执行：复位物体 -> 张开 -> 到上方 -> 分段下降 -> 前送 25 mm -> 闭合 -> 分段抬升
 python3 apps/sim_grasp_cylinder.py --execute
 ```
 
@@ -454,7 +454,7 @@ python3 apps/sim_grasp_cylinder.py --execute
 
 | 参数 | 默认 | 说明 |
 |---|---|---|
-| `--forward` | 0.02 | 闭爪前沿工具轴前送距离（米）；夹爪指面在 TCP 后方约 1 cm，前送后能包住筒身 |
+| `--forward` | 0.025 | 闭爪前沿工具轴前送距离（米）；夹爪指面在 TCP 后方约 1 cm，前送后能包住筒身。实测 20/25 mm 可夹稳，30 mm 会夹偏或滑落 |
 | `--close` | -0.05 | 仿真里用负目标增大夹持力；真实机器人不要用负值 |
 | `--open` | 0.05 | MuJoCo `gripper` 关节全开（读数 0~0.05，实际开口约为读数 2 倍） |
 | `--hold-min` | 0.02 | 判夹阈值；夹住 62 mm 筒身时读数约 0.03，空了会到 0 附近 |
